@@ -151,7 +151,9 @@ ColorPicker::ColorPicker()
 
 void ColorPicker::syncFromValue()
 {
-    pullValue();
+    if (!pullValue()) {
+        return;
+    }
     for (auto &child : m_children) {
         child->markDirty();
     }
@@ -213,13 +215,14 @@ void Color3Picker::updateComponents()
     s_layoutBar(*m_hueSlider, s_rainbowGradient(), fieldHeight + BAR_GAP, width, hsvToRgb(m_hue, 1.0f, 1.0f), 0.0f);
 }
 
-void Color3Picker::pullValue()
+bool Color3Picker::pullValue()
 {
     if (value == nullptr) {
-        return;
+        return false;
     }
-    vec3 hsv = rgbToHsv(*value);
-    applyHsv(hsv);
+    const vec3 previous = getHsv();
+    applyHsv(rgbToHsv(*value));
+    return hsvDiffers(previous);
 }
 
 void Color3Picker::pushValue()
@@ -257,14 +260,16 @@ void Color4Picker::updateComponents()
     s_layoutBar(*m_alphaSlider, alphaGradient, barY, width, current, 1.0f - m_alpha);
 }
 
-void Color4Picker::pullValue()
+bool Color4Picker::pullValue()
 {
     if (value == nullptr) {
-        return;
+        return false;
     }
-    vec3 hsv = rgbToHsv(Color3(*value));
-    applyHsv(hsv);
+    const vec3 previous = getHsv();
+    const float previousAlpha = m_alpha;
+    applyHsv(rgbToHsv(Color3(*value)));
     m_alpha = value->a;
+    return hsvDiffers(previous) || m_alpha != previousAlpha;
 }
 
 void Color4Picker::pushValue()

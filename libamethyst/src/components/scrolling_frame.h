@@ -64,6 +64,15 @@ class ScrollingFrame : public UIObject {
     void layoutChildren(vec2 &absCanvasSize, vec2 viewport);
 
     /**
+     * @brief Lay the children out in the viewport left once the given scroll bars take their share of it
+     * @param fullViewport The content size with no bars
+     * @param verticalBar Whether a vertical bar takes width
+     * @param horizontalBar Whether a horizontal bar takes height
+     * @return The resolved canvas size, with m_maxScroll updated for that viewport
+     */
+    vec2 layoutChildrenBesideBars(vec2 fullViewport, bool verticalBar, bool horizontalBar);
+
+    /**
      * @brief Brings the scroll offset back inside the range the current canvas allows
      * @return Whether the offset had to move
      */

@@ -136,9 +136,44 @@ void ScrollingFrame::arrange()
     }
     refreshStyleIfStale();
 
+    const vec2 fullViewport = absoluteContentSize;
+    const bool barsEnabled = m_sfProps.scrollBarVisibility != ScrollBarVisibility::NEVER && isVisible();
+    const bool always = m_sfProps.scrollBarVisibility == ScrollBarVisibility::ALWAYS;
+    const bool scrollsVertically = m_sfProps.scrollAxis == ScrollAxis::Y || m_sfProps.scrollAxis == ScrollAxis::XY;
+    const bool scrollsHorizontally = m_sfProps.scrollAxis == ScrollAxis::X || m_sfProps.scrollAxis == ScrollAxis::XY;
+
+    // start from the bars the last arrange settled on, so a frame that keeps them lays its children out once,
+    // laying out without them first would move every child on every arrange while a bar is showing
+    bool needsVertical = barsEnabled && scrollsVertically && (always || m_needsVertical);
+    bool needsHorizontal = barsEnabled && scrollsHorizontally && (always || m_needsHorizontal);
+
+    vec2 absCanvasSize = layoutChildrenBesideBars(fullViewport, needsVertical, needsHorizontal);
+    const bool settledVertical = barsEnabled && scrollsVertically && (always || m_maxScroll.y > 0.0f);
+    const bool settledHorizontal = barsEnabled && scrollsHorizontally && (always || m_maxScroll.x > 0.0f);
+    if (settledVertical != needsVertical || settledHorizontal != needsHorizontal) {
+        needsVertical = settledVertical;
+        needsHorizontal = settledHorizontal;
+        absCanvasSize = layoutChildrenBesideBars(fullViewport, needsVertical, needsHorizontal);
+    }
+
+    m_needsVertical = needsVertical;
+    m_needsHorizontal = needsHorizontal;
+    m_absCanvasSize = absCanvasSize;
+    arrangeScrollbars();
+}
+
+vec2 ScrollingFrame::layoutChildrenBesideBars(vec2 fullViewport, bool verticalBar, bool horizontalBar)
+{
+    vec2 viewport = fullViewport;
+    if (verticalBar) {
+        viewport.x -= m_sfProps.scrollBarThickness;
+    }
+    if (horizontalBar) {
+        viewport.y -= m_sfProps.scrollBarThickness;
+    }
+    absoluteContentSize = viewport;
     applyLayoutExtensions();
 
-    vec2 viewport = absoluteContentSize;
     vec2 absCanvasSize = m_sfProps.canvasSize.resolve(viewport);
     layoutChildren(absCanvasSize, viewport);
     m_maxScroll = max(absCanvasSize - viewport, vec2(0.0f));
@@ -149,36 +184,7 @@ void ScrollingFrame::arrange()
         absCanvasSize = m_sfProps.canvasSize.resolve(viewport);
         layoutChildren(absCanvasSize, viewport);
     }
-
-    bool barsEnabled = m_sfProps.scrollBarVisibility != ScrollBarVisibility::NEVER && isVisible();
-    bool always = m_sfProps.scrollBarVisibility == ScrollBarVisibility::ALWAYS;
-    m_needsVertical = barsEnabled && (m_sfProps.scrollAxis == ScrollAxis::Y || m_sfProps.scrollAxis == ScrollAxis::XY) &&
-                      (always || m_maxScroll.y > 0.0f);
-    m_needsHorizontal = barsEnabled && (m_sfProps.scrollAxis == ScrollAxis::X || m_sfProps.scrollAxis == ScrollAxis::XY) &&
-                        (always || m_maxScroll.x > 0.0f);
-
-    if (m_needsVertical || m_needsHorizontal) {
-        if (m_needsVertical) {
-            viewport.x -= m_sfProps.scrollBarThickness;
-        }
-        if (m_needsHorizontal) {
-            viewport.y -= m_sfProps.scrollBarThickness;
-        }
-        absoluteContentSize = viewport;
-        // the layouts were applied against the viewport before the bars took their share of it
-        applyLayoutExtensions();
-        absCanvasSize = m_sfProps.canvasSize.resolve(viewport);
-        layoutChildren(absCanvasSize, viewport);
-        m_maxScroll = max(absCanvasSize - viewport, vec2(0.0f));
-
-        if (clampScrollOffset()) {
-            absCanvasSize = m_sfProps.canvasSize.resolve(viewport);
-            layoutChildren(absCanvasSize, viewport);
-        }
-    }
-
-    m_absCanvasSize = absCanvasSize;
-    arrangeScrollbars();
+    return absCanvasSize;
 }
 
 void ScrollingFrame::draw(DrawContext &ctx)
@@ -224,7 +230,6 @@ void ScrollingFrame::arrangeScrollbars()
             .backgroundTransparency = m_sfProps.scrollBarTransparency,
         });
         m_verticalBar->clipRect = clipRect;
-        m_verticalBar->markDirty();
         m_verticalBar->computeAbsolutes(vec2(m_sfProps.scrollBarThickness, trackHeight),
                                         absolutePosition + vec2(absoluteSize.x - m_sfProps.scrollBarThickness, 0.0f),
                                         absoluteRotation);
@@ -235,7 +240,6 @@ void ScrollingFrame::arrangeScrollbars()
             .backgroundTransparency = m_sfProps.scrollBarThumbTransparency,
         });
         m_verticalThumb->clipRect = clipRect;
-        m_verticalThumb->markDirty();
         m_verticalThumb->computeAbsolutes(vec2(m_sfProps.scrollBarThickness, thumbHeight),
                                           absolutePosition + vec2(absoluteSize.x - m_sfProps.scrollBarThickness, thumbY),
                                           absoluteRotation);
@@ -264,7 +268,6 @@ void ScrollingFrame::arrangeScrollbars()
             .backgroundTransparency = m_sfProps.scrollBarTransparency,
         });
         m_horizontalBar->clipRect = clipRect;
-        m_horizontalBar->markDirty();
         m_horizontalBar->computeAbsolutes(vec2(trackWidth, m_sfProps.scrollBarThickness),
                                           absolutePosition + vec2(0.0f, absoluteSize.y - m_sfProps.scrollBarThickness),
                                           absoluteRotation);
@@ -275,7 +278,6 @@ void ScrollingFrame::arrangeScrollbars()
             .backgroundTransparency = m_sfProps.scrollBarThumbTransparency,
         });
         m_horizontalThumb->clipRect = clipRect;
-        m_horizontalThumb->markDirty();
         m_horizontalThumb->computeAbsolutes(vec2(thumbWidth, m_sfProps.scrollBarThickness),
                                             absolutePosition + vec2(thumbX, absoluteSize.y - m_sfProps.scrollBarThickness),
                                             absoluteRotation);

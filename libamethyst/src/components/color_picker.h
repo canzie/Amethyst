@@ -40,7 +40,11 @@ class ColorPicker : public UIObject {
     float fieldThumbRadius = 6.0f;
 
   protected:
-    virtual void pullValue() = 0;
+    /**
+     * @brief Read the bound color into the picker's channels.
+     * @return True if any channel changed.
+     */
+    virtual bool pullValue() = 0;
     virtual void pushValue() = 0;
     virtual void updateComponents() = 0;
 
@@ -51,6 +55,13 @@ class ColorPicker : public UIObject {
      * color is gray or black and the current saturation when it is black.
      */
     void applyHsv(vec3 hsv);
+
+    /**
+     * @brief Whether the picker's hue, saturation and value differ from a triple.
+     * @param hsv The triple to compare against.
+     * @return True if any of the three differs.
+     */
+    bool hsvDiffers(vec3 hsv) const { return m_hue != hsv.x || m_saturation != hsv.y || m_value != hsv.z; }
 
     float m_hue = 0.0f;
     float m_saturation = 0.0f;
@@ -75,7 +86,7 @@ class Color3Picker : public ColorPicker {
     std::function<void(const Color3 &)> onValueChanged;
 
   protected:
-    void pullValue() override;
+    bool pullValue() override;
     void pushValue() override;
     void updateComponents() override;
 };
@@ -90,7 +101,7 @@ class Color4Picker : public ColorPicker {
     std::function<void(const Color4 &)> onValueChanged;
 
   protected:
-    void pullValue() override;
+    bool pullValue() override;
     void pushValue() override;
     void updateComponents() override;
 

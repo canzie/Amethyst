@@ -198,10 +198,11 @@ void UIObject::propagateGuiStateToChildren()
 void UIObject::addClass(std::string_view name)
 {
     StyleKey token = Style::classToken(name);
-    if (std::ranges::find(m_classes, token) == m_classes.end()) {
-        m_classes.push_back(token);
-        Style::instance().registerClassName(token, name);
+    if (std::ranges::find(m_classes, token) != m_classes.end()) {
+        return;
     }
+    m_classes.push_back(token);
+    Style::instance().registerClassName(token, name);
     resolveStyle();
     markDirty();
 }
@@ -220,9 +221,10 @@ void UIObject::removeClass(std::string_view name)
 {
     StyleKey token = Style::classToken(name);
     auto it = std::ranges::find(m_classes, token);
-    if (it != m_classes.end()) {
-        m_classes.erase(it);
+    if (it == m_classes.end()) {
+        return;
     }
+    m_classes.erase(it);
     resolveStyle();
     markDirty();
 }
