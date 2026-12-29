@@ -347,6 +347,7 @@ void TextProcessor::layoutTextRow(std::string_view text, const TextRowLayoutPara
             if (const GlyphInfo *drawn = s_renderGlyph(*m_glyphAtlas, params.font, shaped, pixelSize, render);
                 drawn != nullptr && drawn->width > 0 && drawn->height > 0) {
                 TextRowGlyph glyph;
+                glyph.column = i;
                 glyph.info = drawn;
                 glyph.x = penX * render.scale + drawn->bearingX;
                 glyph.y = metrics.ascender * render.scale - drawn->bearingY;

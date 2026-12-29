@@ -70,6 +70,20 @@ class TextArea : public UIInput {
      */
     std::string getSelectedText() const;
 
+    /**
+     * @brief The character drawn at a point.
+     * @param point Point in the node's layout space, as onMouseMoved() reports it
+     * @return Its position, or nothing where no character is drawn
+     */
+    std::optional<TextPosition> getPositionAt(vec2 point) const;
+
+    /**
+     * @brief The run drawn at a point.
+     * @param point Point in the node's layout space, as onMouseMoved() reports it
+     * @return The run, or nothing where the text belongs to none
+     */
+    std::optional<TextRun> getRunAt(vec2 point) const;
+
     uint64_t getFirstVisibleLine() const { return m_firstVisibleLine; }
 
     /**
@@ -179,6 +193,7 @@ class TextArea : public UIInput {
      */
     struct RowShapeState {
         uint64_t revision = 0;
+        uint64_t themeGeneration = 0;
         uint64_t firstLine = 0;
         uint32_t rowCount = 0;
         uint16_t font = FontId::INVALID;
@@ -214,6 +229,7 @@ class TextArea : public UIInput {
     // of the window last drawn into, taken from the draw context like the text processor
     float m_logicalToPhysicalScale = 1.0f;
     std::vector<TextRowLayout> m_rows;
+    std::vector<std::vector<TextRun>> m_rowRuns; // one per row in m_rows
     RowShapeState m_rowShape;
     uint64_t m_rowsFirstLine = 0;
     // false once an edit has made m_rows stale; they keep their buffers for the next reshape

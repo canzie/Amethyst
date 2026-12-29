@@ -6,9 +6,12 @@
 #ifndef AMETHYST__TEXT_SOURCE_H
 #define AMETHYST__TEXT_SOURCE_H
 
+#include "modules/style.h"
+
 #include <compare>
 #include <cstdint>
 #include <string_view>
+#include <vector>
 
 namespace Amethyst {
 
@@ -37,6 +40,15 @@ struct TextRange {
 };
 
 /**
+ * @brief A half-open span of bytes on one line that takes its text-color from a theme class.
+ */
+struct TextRun {
+    uint64_t startColumn;
+    uint64_t endColumn;
+    StyleKey styleClass;
+};
+
+/**
  * @brief Text a view reads by line and edits by range.
  *
  * Implementations are passive: a view pulls what it needs and is never called back, so the
@@ -62,6 +74,17 @@ class TextSourceBase {
     virtual std::string_view line(uint64_t index) const = 0;
 
     /**
+     * @brief Append the runs of one line, ordered by column and without overlaps.
+     * @param index Line to describe
+     * @param out Receives the runs
+     */
+    virtual void appendLineRuns(uint64_t index, std::vector<TextRun> &out) const
+    {
+        (void)index;
+        (void)out;
+    }
+
+    /**
      * @brief Replace a range with new text, the single primitive every edit is built from.
      *
      * Inserting is a replace of an empty range, erasing is a replace with empty text. Undo
@@ -73,7 +96,7 @@ class TextSourceBase {
     virtual void replace(TextRange range, std::string_view with) = 0;
 
     /**
-     * @brief Counter bumped by every edit, for a view to notice changes it did not make.
+     * @brief Counter bumped by every change to the text or its runs, for a view to notice changes it did not make.
      */
     virtual uint64_t revision() const = 0;
 };

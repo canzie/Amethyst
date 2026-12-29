@@ -6,6 +6,7 @@
 #include "vk_context.h"
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,12 +65,42 @@ class LineVectorText : public TextSourceBase {
         m_revision++;
     }
 
+    void appendLineRuns(uint64_t index, std::vector<TextRun> &out) const override
+    {
+        const std::string_view text = line(index);
+        if (text.starts_with("//")) {
+            out.push_back({0, text.size(), Style::classToken("demo-comment")});
+            return;
+        }
+        if (text.starts_with("line ")) {
+            const size_t numberStart = std::string_view("line ").size();
+            const size_t numberEnd = std::min(text.find(':'), text.size());
+            out.push_back({0, numberStart - 1, Style::classToken("demo-keyword")});
+            out.push_back({numberStart, numberEnd, Style::classToken("demo-number")});
+        }
+    }
+
     uint64_t revision() const override { return m_revision; }
 
   private:
     std::vector<std::string> m_lines;
     uint64_t m_revision = 0;
 };
+
+static std::string textOfRunUnderMouse(const Window &window, const TextArea &editor, const LineVectorText &source)
+{
+    const std::optional<vec2> mouse = window.getMousePosition();
+    if (!mouse.has_value()) {
+        return {};
+    }
+    const vec2 point = editor.toLayout(*mouse);
+    const std::optional<TextRun> run = editor.getRunAt(point);
+    if (!run.has_value()) {
+        return {};
+    }
+    const std::string_view line = source.line(editor.getPositionAt(point)->line);
+    return std::string(line.substr(run->startColumn, run->endColumn - run->startColumn));
+}
 
 static std::vector<std::string> buildSampleText()
 {
@@ -182,6 +213,7 @@ int main()
 
     TextPosition lastCursor{UINT64_MAX, UINT64_MAX};
     uint64_t lastRevision = UINT64_MAX;
+    std::string lastHovered;
     int frameCount = 0;
     double lastTime = glfwGetTime();
     double lastUpdateTime = glfwGetTime();
@@ -196,12 +228,14 @@ int main()
         window.tick(deltaTime);
 
         TextPosition cursor = editor->getCursorPosition();
-        if (cursor != lastCursor || source.revision() != lastRevision) {
+        std::string hovered = textOfRunUnderMouse(window, *editor, source);
+        if (cursor != lastCursor || source.revision() != lastRevision || hovered != lastHovered) {
+            lastHovered = hovered;
             lastCursor = cursor;
             lastRevision = source.revision();
             statusLabel->setText("Ln " + std::to_string(cursor.line + 1) + ", Col " + std::to_string(cursor.column + 1) +
                                  "   |   " + std::to_string(source.lineCount()) + " lines   |   top " +
-                                 std::to_string(editor->getFirstVisibleLine() + 1));
+                                 std::to_string(editor->getFirstVisibleLine() + 1) + "   |   under the mouse: " + hovered);
         }
 
         uint32_t imageIndex;

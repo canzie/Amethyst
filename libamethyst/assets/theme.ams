@@ -163,3 +163,15 @@ text-button.primary {
     background-color: #4772b3;
     text-color: #ffffff;
 }
+
+.demo-comment {
+    text-color: #6a9955;
+}
+
+.demo-keyword {
+    text-color: #c586c0;
+}
+
+.demo-number {
+    text-color: #b5cea8;
+}

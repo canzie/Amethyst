@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <span>
 #include <string>
 
 namespace Amethyst {
@@ -307,6 +308,49 @@ uint64_t TextArea::xToColumn(uint64_t line, float x) const
         boundary = next;
     }
     return boundary;
+}
+
+std::optional<TextPosition> TextArea::getPositionAt(vec2 point) const
+{
+    const vec2 inContent = point - absoluteContentPosition;
+    const float lineHeight = lineHeightPx();
+    if (m_source == nullptr || lineHeight <= 0.0f || inContent.x < 0.0f || inContent.y < 0.0f ||
+        inContent.x >= absoluteContentSize.x || inContent.y >= absoluteContentSize.y) {
+        return std::nullopt;
+    }
+
+    const uint64_t line = m_firstVisibleLine + static_cast<uint64_t>(inContent.y / lineHeight);
+    if (line >= m_source->lineCount()) {
+        return std::nullopt;
+    }
+
+    const TextRowLayout &row = rowForLine(line);
+    const float x = inContent.x + m_scrollX;
+    if (x >= row.width) {
+        return std::nullopt;
+    }
+
+    const auto next = std::upper_bound(row.columnX.begin(), row.columnX.end(), x);
+    const uint64_t column = static_cast<uint64_t>(next - row.columnX.begin()) - 1;
+    return TextPosition{line, Utf8::alignToBoundary(m_source->line(line), column)};
+}
+
+std::optional<TextRun> TextArea::getRunAt(vec2 point) const
+{
+    const std::optional<TextPosition> position = getPositionAt(point);
+    const bool areRowsCurrent = m_source != nullptr && m_rowsCurrent && m_rowShape.revision == m_source->revision();
+    if (!position.has_value() || !areRowsCurrent || position->line < m_rowsFirstLine ||
+        position->line - m_rowsFirstLine >= m_rowRuns.size()) {
+        return std::nullopt;
+    }
+
+    const std::vector<TextRun> &runs = m_rowRuns[position->line - m_rowsFirstLine];
+    const auto run = std::upper_bound(runs.begin(), runs.end(), position->column,
+                                      [](uint64_t column, const TextRun &candidate) { return column < candidate.endColumn; });
+    if (run == runs.end() || position->column < run->startColumn) {
+        return std::nullopt;
+    }
+    return *run;
 }
 
 void TextArea::setCursorPosition(TextPosition position)
@@ -723,6 +767,7 @@ bool TextArea::layoutVisibleRows()
 
     RowShapeState next;
     next.revision = m_source->revision();
+    next.themeGeneration = Style::generation();
     next.firstLine = m_firstVisibleLine;
     next.rowCount = static_cast<uint32_t>(rows);
     next.font = m_font.index;
@@ -750,8 +795,11 @@ bool TextArea::layoutVisibleRows()
     // frame, so a steady viewport reshapes without touching the allocator.
     m_rowsFirstLine = m_firstVisibleLine;
     m_rows.resize(rows);
+    m_rowRuns.resize(rows);
     for (uint64_t i = 0; i < rows; i++) {
         m_textProcessor->layoutTextRow(m_source->line(m_firstVisibleLine + i), params, m_rows[i]);
+        m_rowRuns[i].clear();
+        m_source->appendLineRuns(m_firstVisibleLine + i, m_rowRuns[i]);
     }
     m_rowsCurrent = true;
     return true;
@@ -787,6 +835,26 @@ void TextArea::releaseRows(DrawContext &ctx)
     }
 }
 
+static uint32_t s_runColor(const TextRun &run)
+{
+    return packColor(Style::instance().getTextStyle(ComponentType::TEXT_AREA, {&run.styleClass, 1}).textColor);
+}
+
+static void s_colorQuadsByRun(std::span<const TextRun> runs, std::span<const TextRowGlyph> glyphs, std::span<GlyphQuad> quads)
+{
+    size_t i = 0;
+    for (const TextRun &run : runs) {
+        while (i < glyphs.size() && glyphs[i].column < run.startColumn) {
+            i++;
+        }
+        const uint32_t color = s_runColor(run);
+        while (i < glyphs.size() && glyphs[i].column < run.endColumn) {
+            quads[i].color = color;
+            i++;
+        }
+    }
+}
+
 bool TextArea::buildRowQuads(DrawContext &ctx)
 {
     m_quads.clear();
@@ -794,7 +862,7 @@ bool TextArea::buildRowQuads(DrawContext &ctx)
 
     // the glyph buffer is in the physical pixels the rows are drawn at, the space the row glyphs already come in
     float lineHeight = lineHeightPx() * m_logicalToPhysicalScale * m_rowShape.renderScale;
-    uint32_t color = packColor(m_taProps.text.textColor);
+    const uint32_t plainColor = packColor(m_taProps.text.textColor);
     float maxWidth = 0.0f;
 
     for (size_t row = 0; row < m_rows.size(); row++) {
@@ -816,13 +884,14 @@ bool TextArea::buildRowQuads(DrawContext &ctx)
             quad.uvMin = packU16x2(info->x, info->y);
             quad.uvMax = packU16x2(static_cast<uint16_t>(info->x + info->width),
                                    static_cast<uint16_t>(info->y + info->height));
-            quad.color = color;
+            quad.color = plainColor;
             quad.textureId = ctx.glyphAtlas->getTextureId(info->page).id;
 
             m_quads.push_back(quad);
             line.glyphCount++;
         }
 
+        s_colorQuadsByRun(m_rowRuns[row], layout.glyphs, std::span(m_quads).subspan(line.glyphStart));
         m_quadLines.push_back(line);
     }
 

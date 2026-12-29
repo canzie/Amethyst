@@ -141,6 +141,7 @@ struct TextRowGlyph {
     const GlyphInfo *info = nullptr;
     float x = 0.0f;
     float y = 0.0f;
+    uint64_t column = 0; // byte offset of its codepoint in the row
 };
 
 /**

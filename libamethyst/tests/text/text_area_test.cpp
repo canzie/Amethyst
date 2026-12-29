@@ -1,6 +1,8 @@
 #include "text/text_test_env.h"
 
 #include "components/text_area.h"
+#include "modules/style.h"
+#include "utils/packing.h"
 
 #include <gtest/gtest.h>
 
@@ -138,4 +140,99 @@ TEST_F(TextAreaFixture, ReadOnlyIgnoresEdits)
     pressKey(KEY_DELETE);
     frame();
     EXPECT_EQ(source.line(0), "abc");
+}
+
+namespace {
+
+class LineSourceWithRuns : public LineSource {
+  public:
+    using LineSource::LineSource;
+
+    void appendLineRuns(uint64_t index, std::vector<TextRun> &out) const override
+    {
+        if (index == 1) {
+            out.push_back({2, 4, Style::classToken("red")});
+            out.push_back({6, 7, Style::classToken("green")});
+        }
+    }
+};
+
+struct TextRunFixture : TextAreaFixture {
+    LineSourceWithRuns styled{{"abc", "abcdefgh"}};
+
+    void SetUp() override
+    {
+        ASSERT_TRUE(Style::loadFromString(".red { text-color: #FF0000; } .green { text-color: #00FF00; }"));
+        TextAreaFixture::SetUp();
+        area->setSource(&styled);
+        area->draw(env.ctx);
+    }
+
+    void TearDown() override { Style::install(Style{}); }
+
+    std::vector<uint32_t> glyphColors(uint32_t row) const
+    {
+        const GlyphBuffer *buffer = env.geometry->getGlyphBuffer();
+        const GlyphSlice slice = buffer->sliceData()[0];
+        const GlyphLine line = buffer->lineData()[slice.firstLine + row];
+        std::vector<uint32_t> colors;
+        for (uint32_t i = 0; i < line.glyphCount; i++) {
+            colors.push_back(buffer->glyphData()[slice.firstGlyph + line.glyphStart + i].color);
+        }
+        return colors;
+    }
+
+    vec2 middleOfCharacter(uint64_t line, std::string_view before, std::string_view character) const
+    {
+        const float fontSize = area->getTextAreaProperties().text.fontSize;
+        const float start = env.processor.measureTextSize(std::string(before), FontId{}, fontSize, 1.0f, 1.0f).x;
+        const float width = env.processor.measureTextSize(std::string(character), FontId{}, fontSize, 1.0f, 1.0f).x;
+        const float lineHeight = env.processor.getMetricsAtlas(FontId{}, fontSize).lineHeight;
+        return area->absoluteContentPosition + vec2(start + width * 0.5f, (static_cast<float>(line) + 0.5f) * lineHeight);
+    }
+};
+
+} // namespace
+
+TEST_F(TextRunFixture, RunsColorOnlyTheirColumns)
+{
+    const uint32_t plain = packColor(area->getTextAreaProperties().text.textColor);
+    const uint32_t red = packColor(Color4{1.0f, 0.0f, 0.0f, 1.0f});
+    const uint32_t green = packColor(Color4{0.0f, 1.0f, 0.0f, 1.0f});
+    EXPECT_EQ(glyphColors(0), (std::vector<uint32_t>{plain, plain, plain}));
+    EXPECT_EQ(glyphColors(1), (std::vector<uint32_t>{plain, plain, red, red, plain, plain, green, plain}));
+}
+
+TEST_F(TextRunFixture, ThemeReloadRecolorsRuns)
+{
+    ASSERT_TRUE(Style::loadFromString(".red { text-color: #0000FF; }"));
+    win.layout();
+    area->draw(env.ctx);
+    EXPECT_EQ(glyphColors(1).at(2), packColor(Color4{0.0f, 0.0f, 1.0f, 1.0f}));
+}
+
+TEST_F(TextRunFixture, FindsTheRunUnderAPoint)
+{
+    const vec2 onD = middleOfCharacter(1, "abc", "d");
+    ASSERT_TRUE(area->getRunAt(onD).has_value());
+    EXPECT_EQ(area->getRunAt(onD)->styleClass, Style::classToken("red"));
+    EXPECT_EQ(area->getPositionAt(onD), (TextPosition{1, 3}));
+
+    const vec2 onG = middleOfCharacter(1, "abcdef", "g");
+    ASSERT_TRUE(area->getRunAt(onG).has_value());
+    EXPECT_EQ(area->getRunAt(onG)->styleClass, Style::classToken("green"));
+    EXPECT_FALSE(area->getRunAt(middleOfCharacter(1, "abcdefg", "h")).has_value());
+
+    const vec2 onE = middleOfCharacter(1, "abcd", "e");
+    EXPECT_FALSE(area->getRunAt(onE).has_value());
+    EXPECT_EQ(area->getPositionAt(onE), (TextPosition{1, 4}));
+}
+
+TEST_F(TextRunFixture, NoPositionWhereNoTextIsDrawn)
+{
+    const vec2 pastTheLine = middleOfCharacter(1, "abcdefgh", "wwww");
+    const vec2 belowTheText = middleOfCharacter(4, "", "a");
+    EXPECT_FALSE(area->getPositionAt(pastTheLine).has_value());
+    EXPECT_FALSE(area->getPositionAt(belowTheText).has_value());
+    EXPECT_FALSE(area->getPositionAt(area->absoluteContentPosition - vec2(5.0f, 0.0f)).has_value());
 }
