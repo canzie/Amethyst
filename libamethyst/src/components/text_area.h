@@ -12,6 +12,7 @@
 #include "rendering/geometry_registry.h"
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -84,6 +85,25 @@ class TextArea : public UIInput {
      */
     std::optional<TextRun> getRunAt(vec2 point) const;
 
+    /**
+     * @brief Where a position is drawn.
+     * @param position A position in the source, on a visible line or not
+     * @return The top left corner of its character in the node's layout space, outside the node when it is scrolled away
+     */
+    vec2 getPointOf(TextPosition position) const;
+
+    /**
+     * @brief The height of one line in logical pixels, 0 before the first draw.
+     */
+    float getLineHeight() const;
+
+    /**
+     * @brief Replace a range of the text and put the cursor behind what took its place, unless the view is read-only.
+     * @param range Span to replace
+     * @param with Text to put in its place, which may contain newlines
+     */
+    void replaceText(TextRange range, std::string_view with);
+
     uint64_t getFirstVisibleLine() const { return m_firstVisibleLine; }
 
     /**
@@ -99,6 +119,12 @@ class TextArea : public UIInput {
 
     bool setTextAreaProperties(const TextAreaStylePropertiesArgs &props);
     const TextAreaStyleProperties &getTextAreaProperties() const { return m_taProps; }
+
+  public:
+    /**
+     * @brief Sees every key before the area handles it, returning true to keep the area from handling it
+     */
+    std::function<bool(const KeyEvent &)> interceptKey;
 
   protected:
     void onKeyPressed(const KeyEvent &event) override;
@@ -117,8 +143,6 @@ class TextArea : public UIInput {
      * @brief Lines that fit in the content box whole, so a cursor on one is never half cut off.
      */
     uint32_t fullyVisibleRowCount() const;
-
-    float lineHeightPx() const;
 
     /**
      * @brief Bytes on a line, without its terminator.

@@ -142,6 +142,45 @@ TEST_F(TextAreaFixture, ReadOnlyIgnoresEdits)
     EXPECT_EQ(source.line(0), "abc");
 }
 
+TEST_F(TextAreaFixture, PointOfAPositionLeadsBackToIt)
+{
+    const float lineHeight = area->getLineHeight();
+    ASSERT_GT(lineHeight, 0.0f);
+
+    const vec2 onF = area->getPointOf({1, 5});
+    EXPECT_FLOAT_EQ(onF.y, area->absoluteContentPosition.y + lineHeight);
+    EXPECT_EQ(area->getPositionAt(onF + vec2(1.0f, lineHeight * 0.5f)), (TextPosition{1, 5}));
+
+    area->scrollToLine(1);
+    area->draw(env.ctx);
+    EXPECT_FLOAT_EQ(area->getPointOf({1, 5}).y, area->absoluteContentPosition.y);
+    EXPECT_FLOAT_EQ(area->getPointOf({0, 0}).y, area->absoluteContentPosition.y - lineHeight);
+}
+
+TEST_F(TextAreaFixture, ReplaceTextPutsTheCursorBehindIt)
+{
+    area->replaceText({{0, 1}, {1, 6}}, "X\nYZ");
+    frame();
+    EXPECT_EQ(source.line(0), "aX");
+    EXPECT_EQ(source.line(1), "YZgh");
+    EXPECT_EQ(area->getCursorPosition(), (TextPosition{1, 2}));
+
+    area->setTextAreaProperties({.readOnly = true});
+    area->replaceText({{0, 0}, {0, 1}}, "");
+    EXPECT_EQ(source.line(0), "aX");
+}
+
+TEST_F(TextAreaFixture, InterceptedKeysNeverReachTheArea)
+{
+    area->setCursorPosition({0, 0});
+    area->interceptKey = [](const KeyEvent &event) { return event.key == KEY_ENTER; };
+    pressKey(KEY_ENTER);
+    pressKey(KEY_RIGHT);
+    frame();
+    EXPECT_EQ(source.lineCount(), 3u);
+    EXPECT_EQ(area->getCursorPosition(), (TextPosition{0, 1}));
+}
+
 namespace {
 
 class LineSourceWithRuns : public LineSource {

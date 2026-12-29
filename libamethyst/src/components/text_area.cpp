@@ -225,7 +225,7 @@ std::string TextArea::getSelectedText() const
     return out;
 }
 
-float TextArea::lineHeightPx() const
+float TextArea::getLineHeight() const
 {
     if (m_textProcessor == nullptr) {
         return 0.0f;
@@ -236,7 +236,7 @@ float TextArea::lineHeightPx() const
 
 uint32_t TextArea::visibleRowCount() const
 {
-    float lineHeight = lineHeightPx();
+    float lineHeight = getLineHeight();
     if (lineHeight <= 0.0f || absoluteContentSize.y <= 0.0f) {
         return 0;
     }
@@ -245,7 +245,7 @@ uint32_t TextArea::visibleRowCount() const
 
 uint32_t TextArea::fullyVisibleRowCount() const
 {
-    float lineHeight = lineHeightPx();
+    float lineHeight = getLineHeight();
     if (lineHeight <= 0.0f || absoluteContentSize.y <= 0.0f) {
         return 0;
     }
@@ -313,7 +313,7 @@ uint64_t TextArea::xToColumn(uint64_t line, float x) const
 std::optional<TextPosition> TextArea::getPositionAt(vec2 point) const
 {
     const vec2 inContent = point - absoluteContentPosition;
-    const float lineHeight = lineHeightPx();
+    const float lineHeight = getLineHeight();
     if (m_source == nullptr || lineHeight <= 0.0f || inContent.x < 0.0f || inContent.y < 0.0f ||
         inContent.x >= absoluteContentSize.x || inContent.y >= absoluteContentSize.y) {
         return std::nullopt;
@@ -333,6 +333,12 @@ std::optional<TextPosition> TextArea::getPositionAt(vec2 point) const
     const auto next = std::upper_bound(row.columnX.begin(), row.columnX.end(), x);
     const uint64_t column = static_cast<uint64_t>(next - row.columnX.begin()) - 1;
     return TextPosition{line, Utf8::alignToBoundary(m_source->line(line), column)};
+}
+
+vec2 TextArea::getPointOf(TextPosition position) const
+{
+    const float linesDown = static_cast<float>(position.line) - static_cast<float>(m_firstVisibleLine);
+    return absoluteContentPosition + vec2(columnToX(position) - m_scrollX, linesDown * getLineHeight());
 }
 
 std::optional<TextRun> TextArea::getRunAt(vec2 point) const
@@ -478,7 +484,7 @@ void TextArea::moveCursorToPoint(vec2 position, bool extendSelection)
         return;
     }
 
-    float lineHeight = lineHeightPx();
+    float lineHeight = getLineHeight();
     if (lineHeight <= 0.0f) {
         return;
     }
@@ -515,15 +521,19 @@ EventResult TextArea::onMouseScrollDown()
 
 void TextArea::insertText(std::string_view text)
 {
+    replaceText(getSelection(), text);
+}
+
+void TextArea::replaceText(TextRange range, std::string_view with)
+{
     if (m_source == nullptr || m_taProps.readOnly) {
         return;
     }
 
-    TextRange range = getSelection();
-    m_source->replace(range, text);
+    m_source->replace(range, with);
     m_sourceRevision = m_source->revision();
 
-    m_cursor = s_positionAfterInsert(range.start, text);
+    m_cursor = s_positionAfterInsert(range.start, with);
     m_anchor.reset();
     m_goalXValid = false;
     invalidateRows();
@@ -645,6 +655,11 @@ void TextArea::cut()
 
 void TextArea::onKeyPressed(const KeyEvent &event)
 {
+    // called through a copy, the handler may destroy this area, in which case it has to take the key
+    if (auto intercept = interceptKey; intercept != nullptr && intercept(event)) {
+        return;
+    }
+
     bool ctrl = (event.mods & MOD_CONTROL) != 0;
     bool shift = (event.mods & MOD_SHIFT) != 0;
 
@@ -861,7 +876,12 @@ bool TextArea::buildRowQuads(DrawContext &ctx)
     m_quadLines.clear();
 
     // the glyph buffer is in the physical pixels the rows are drawn at, the space the row glyphs already come in
-    float lineHeight = lineHeightPx() * m_logicalToPhysicalScale * m_rowShape.renderScale;
+    const float toBufferPixels = m_logicalToPhysicalScale * m_rowShape.renderScale;
+    const float lineHeight = getLineHeight() * toBufferPixels;
+    const float fontLineHeight =
+        m_textProcessor->getMetricsAtlas(m_font, m_taProps.text.fontSize, m_logicalToPhysicalScale).lineHeight * toBufferPixels;
+    // whole pixels, so the glyphs stay as sharp as they were rasterized
+    const float spaceAboveText = std::max(0.0f, std::floor((lineHeight - fontLineHeight) * 0.5f));
     const uint32_t plainColor = packColor(m_taProps.text.textColor);
     float maxWidth = 0.0f;
 
@@ -873,7 +893,7 @@ bool TextArea::buildRowQuads(DrawContext &ctx)
         line.glyphStart = static_cast<uint32_t>(m_quads.size());
         line.glyphCount = 0;
 
-        float rowTop = static_cast<float>(row) * lineHeight;
+        float rowTop = static_cast<float>(row) * lineHeight + spaceAboveText;
         for (const TextRowGlyph &glyph : layout.glyphs) {
             const GlyphInfo *info = glyph.info;
             float y = rowTop + glyph.y;
@@ -935,7 +955,7 @@ void TextArea::drawRows(DrawContext &ctx, bool reshaped)
     // The quad starts at the unscrolled text origin so no glyph needs a negative offset, and
     // the clip rect takes back everything left of the content box.
     vec2 pos = TextProcessor::snapToPhysicalPixel({absoluteContentPosition.x - m_scrollX, absoluteContentPosition.y}, m_logicalToPhysicalScale);
-    vec2 size = {std::max(m_rowsWidth, 1.0f), static_cast<float>(m_rows.size()) * lineHeightPx()};
+    vec2 size = {std::max(m_rowsWidth, 1.0f), static_cast<float>(m_rows.size()) * getLineHeight()};
 
     InstanceData inst{};
     inst.translation = pos + size * 0.5f;
@@ -963,7 +983,7 @@ void TextArea::drawSelection(DrawContext &ctx)
         m_selectionAllocs.clear();
     }
 
-    float lineHeight = lineHeightPx();
+    float lineHeight = getLineHeight();
     vec4 clip = contentClipRect();
     size_t used = 0;
 
@@ -1037,7 +1057,7 @@ void TextArea::drawSelection(DrawContext &ctx)
 
 void TextArea::drawCursor(DrawContext &ctx)
 {
-    float lineHeight = lineHeightPx();
+    float lineHeight = getLineHeight();
     bool visible = isFocused() && isCursorVisible() && lineHeight > 0.0f && m_cursor.line >= m_rowsFirstLine &&
                    m_cursor.line - m_rowsFirstLine < m_rows.size();
 
