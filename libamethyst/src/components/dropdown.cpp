@@ -12,7 +12,7 @@ Dropdown::Dropdown()
     setDropdownProperties({
         .popupDirection = DropdownDirection::DOWN,
         .maxVisibleItems = 8,
-        .itemHeight = 24.0f,
+        .itemHeight = 26.0f,
         .popupWidth = 180.0f,
         .itemFontSize = 14.0f,
         .popupBackground = Color3{0.18f, 0.18f, 0.18f},
@@ -176,7 +176,6 @@ void Dropdown::syncContextMenu()
     m_contextMenu->setBaseStyleProperties({
         .backgroundColor = m_ddProps.popupBackground,
         .backgroundTransparency = 0.0f,
-        .borderPixelSize = 0.0f,
     });
 
     switch (m_ddProps.popupDirection) {

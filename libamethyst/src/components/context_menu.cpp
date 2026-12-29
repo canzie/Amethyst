@@ -22,7 +22,8 @@ namespace Amethyst {
 
 static constexpr float ICON_INSET = 4.0f;
 static constexpr float ROW_PADDING = 8.0f;
-static constexpr float SEPARATOR_HEIGHT = 4.0f;
+static constexpr float SEPARATOR_HEIGHT = 9.0f;
+static constexpr float SEPARATOR_LINE_HEIGHT = 1.0f;
 
 static ComponentPart s_partForKind(ContextMenu::Kind kind)
 {
@@ -217,12 +218,20 @@ class DefaultSeparatorItemView : public ContextMenu::SeparatorItemView {
     Frame *create(ContextMenu &owner) override
     {
         Frame *row = SeparatorItemView::create(owner);
-        row->setBaseStyleProperties({
+        row->setBaseProperties({.interactable = false});
+
+        auto *line = row->add<Frame>();
+        line->setBaseStyleProperties({
             .backgroundColor = owner.getContextMenuProperties().separatorColor,
-            .backgroundTransparency = 0.5f,
+            .backgroundTransparency = 0.0f,
             .borderPixelSize = 0.0f,
         });
-        row->setBaseProperties({.interactable = false});
+        line->setBaseProperties({
+            .anchorPoint = {0.0f, 0.5f},
+            .interactable = false,
+            .position = UDim2(0.0f, ROW_PADDING, 0.5f, 0.0f),
+            .size = UDim2(1.0f, -2.0f * ROW_PADDING, 0.0f, SEPARATOR_LINE_HEIGHT),
+        });
         return row;
     }
 
@@ -375,7 +384,7 @@ ContextMenu::ContextMenu()
     closeOnClickOutside = false;
     placement = PopupPlacement::BELOW;
     maxVisibleItems = 8;
-    itemHeight = 24.0f;
+    itemHeight = 26.0f;
     popupWidth = 180.0f;
     setTextStyleProperties({.textXAlignment = TextXAlignment::LEFT, .textYAlignment = TextYAlignment::CENTER});
     // presses landing between rows stop at the menu too
@@ -647,7 +656,7 @@ void ContextMenu::buildMainContent()
         sf->setScrollingFrameProperties({
             .scrollAxis = ScrollAxis::Y,
             .scrollBarVisibility = ScrollBarVisibility::AUTO,
-            .canvasSize = UDim2::fromOffset(popupWidth, totalHeight),
+            .canvasSize = UDim2::fromOffset(popupWidth - insets.y - insets.w, totalHeight),
         });
         container = sf;
     }

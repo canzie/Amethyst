@@ -1,11 +1,14 @@
 #include "components/menu_bar.h"
 
 #include "components/extensions/ui_list_layout.h"
+#include "components/image_label.h"
 #include "modules/style.h"
 
 #include <climits>
 
 namespace Amethyst {
+
+static constexpr float MENU_WIDTH = 252.0f;
 
 MenuBar::MenuBar()
 {
@@ -48,6 +51,7 @@ Dropdown *MenuBar::addMenu(std::string label, std::vector<std::unique_ptr<Contex
     entry->setDropdownProperties({
         .popupDirection = DropdownDirection::DOWN,
         .maxVisibleItems = INT_MAX,
+        .popupWidth = MENU_WIDTH,
     });
     entry->setTextStyleProperties({
         .fontSize = m_mbProps.entryFontSize,
@@ -56,6 +60,7 @@ Dropdown *MenuBar::addMenu(std::string label, std::vector<std::unique_ptr<Contex
         .textYAlignment = TextYAlignment::CENTER,
     });
     entry->setText(label);
+    entry->indicator([](ImageLabel &arrow) { arrow.setBaseProperties({.visible = false}); });
     entry->setButtonProperties({.autoButtonColor = false});
     entry->bindPart(ComponentPart::ENTRY);
     entry->setClasses(getClasses());
