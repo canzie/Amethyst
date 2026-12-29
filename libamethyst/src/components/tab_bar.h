@@ -68,6 +68,13 @@ class TabBar : public UIObject {
     void addTab(std::unique_ptr<Tab> tab);
 
     /**
+     * @brief Replaces what is shown on a tab.
+     * @param content The content instance of the tab, ignored when no tab holds it.
+     * @param labelSetup Callback to populate the emptied label Frame.
+     */
+    void setTabLabel(Instance *content, const std::function<void(Frame &)> &labelSetup);
+
+    /**
      * @brief Remove the tab whose content matches the given pointer.
      * @param content Pointer to the content instance to remove.
      * @return The removed content instance.

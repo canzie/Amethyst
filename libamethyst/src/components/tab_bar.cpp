@@ -477,6 +477,23 @@ Instance *TabBar::addTab(std::unique_ptr<Instance> content, std::function<void(F
     return raw;
 }
 
+void TabBar::setTabLabel(Instance *content, const std::function<void(Frame &)> &labelSetup)
+{
+    auto it = std::find_if(m_tabs.begin(), m_tabs.end(), [content](const auto &t) { return t->content.get() == content; });
+    if (it == m_tabs.end()) {
+        return;
+    }
+
+    Tab &tab = **it;
+    tab.label = nullptr;
+    tab.labelFrame->removeAllChildren();
+    labelSetup(*tab.labelFrame);
+    tab.labelFrame->propagateClassesToChildren();
+    tab.labelFrame->propagateGuiStateToChildren();
+    markAllTabsDirty();
+    markDirty();
+}
+
 std::unique_ptr<Instance> TabBar::removeTab(Instance *content)
 {
     auto it = std::find_if(m_tabs.begin(), m_tabs.end(), [content](const auto &t) { return t->content.get() == content; });
