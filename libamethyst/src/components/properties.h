@@ -134,6 +134,7 @@ template <FieldShape Shape> struct TextStyleFields {
     F<TextXAlignment> textXAlignment{};
     F<TextYAlignment> textYAlignment{};
     F<TextTruncate> textTruncate{};
+    F<bool> textUnderline{};
     F<bool> richText{};
     F<bool> textWrapped{};
     F<bool> textScaled{};

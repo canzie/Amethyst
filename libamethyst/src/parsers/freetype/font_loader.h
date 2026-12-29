@@ -27,6 +27,8 @@ struct FontMetrics {
     float ascender = 0.0f;
     float descender = 0.0f;
     float lineHeight = 0.0f;
+    float underlineOffset = 0.0f; // from the baseline down to the middle of the underline
+    float underlineThickness = 0.0f;
 };
 
 /**

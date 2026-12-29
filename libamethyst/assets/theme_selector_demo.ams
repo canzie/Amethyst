@@ -147,3 +147,12 @@ collapsible-header#header {
 .ch-demo#header {
     background-color: #ffff00; /* yellow */
 }
+
+/* --- 12. Underlined text, always and only while hovered --- */
+.underlined {
+    text-underline: true;
+}
+
+.underlined-on-hover:hover {
+    text-underline: true;
+}

@@ -10,6 +10,7 @@
 #include "components/ui_label.h"
 #include "modules/glyph_buffer.h"
 #include "modules/text_processor.h"
+#include "modules/text_underline.h"
 
 #include <string>
 
@@ -84,6 +85,7 @@ class TextLabel : public UILabel {
     GeometryAllocation *m_textAlloc = nullptr;
     GlyphSliceHandle m_glyphSlice;
     TextLayoutState m_textLayout;
+    TextUnderline m_underline;
     vec2 m_textSize = {0.0f, 0.0f};
     FontId m_font;
 };

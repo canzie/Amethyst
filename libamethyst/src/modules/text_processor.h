@@ -40,6 +40,7 @@ struct TextLayoutParams {
     TextYAlignment yAlign = TextYAlignment::TOP;
     TextTruncate truncate = TextTruncate::OFF;
     bool wrap = false;
+    bool underline = false;
     float logicalToPhysicalScale = 1.0f; // physical pixels per logical pixel
     // how many times larger than laid out the text is drawn, by the scale of its node and that node's ancestors;
     // lines break and align as they would at 1, the glyphs rasterise at the size they are drawn at
@@ -64,6 +65,7 @@ struct TextLayoutState {
     TextYAlignment yAlign = TextYAlignment::NONE;
     TextTruncate truncate = TextTruncate::NONE;
     bool wrap = false;
+    bool underline = false;
     float logicalToPhysicalScale = 1.0f;
     float renderScale = 1.0f;
     vec2 origin = {0.0f, 0.0f};
@@ -76,7 +78,7 @@ struct TextLayoutState {
     bool matches(const TextLayoutState &o) const
     {
         return font == o.font && fontSize == o.fontSize && bounds == o.bounds && lineHeight == o.lineHeight && color == o.color &&
-               xAlign == o.xAlign && yAlign == o.yAlign && truncate == o.truncate && wrap == o.wrap &&
+               xAlign == o.xAlign && yAlign == o.yAlign && truncate == o.truncate && wrap == o.wrap && underline == o.underline &&
                logicalToPhysicalScale == o.logicalToPhysicalScale && renderScale == o.renderScale;
     }
 
@@ -89,6 +91,14 @@ struct TextLayoutState {
      * @brief Whether the snapshot holds a usable layout (fontSize 0 means unset).
      */
     bool isValid() const { return fontSize != 0.0f; }
+};
+
+/**
+ * @brief The line drawn under one line of text, in logical pixels in the layout space of the node drawing it.
+ */
+struct UnderlineRect {
+    vec2 position;
+    vec2 size;
 };
 
 /**
@@ -106,6 +116,7 @@ struct BatchedText {
     float lineHeightPx = 0.0f;
     std::vector<GlyphQuad> glyphs;
     std::vector<GlyphLine> lines;
+    std::vector<UnderlineRect> underlines;
 };
 
 /**

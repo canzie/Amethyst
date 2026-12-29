@@ -153,6 +153,7 @@ void TextButton::updateTextGeometry(DrawContext &ctx)
     next.yAlign = m_textStyle.textYAlignment;
     next.truncate = m_textStyle.textTruncate;
     next.wrap = static_cast<bool>(m_textStyle.textWrapped);
+    next.underline = m_textStyle.textUnderline;
     next.logicalToPhysicalScale = ctx.logicalToPhysicalScale;
     next.renderScale = absoluteScale;
     // on the physical pixel grid, so a move by the difference of two origins keeps it there
@@ -183,6 +184,7 @@ void TextButton::repositionGlyphs(DrawContext &ctx, vec2 delta, int32_t zIndex, 
         inst->setVisible(visible);
     }
     ctx.geometry->setZIndex(*m_textAlloc, zIndex);
+    m_underline.move(delta, clipRect, zIndex, visible);
 }
 
 void TextButton::reshapeGlyphs(DrawContext &ctx, float effectiveFontSize, int32_t zIndex, bool visible)
@@ -203,6 +205,7 @@ void TextButton::reshapeGlyphs(DrawContext &ctx, float effectiveFontSize, int32_
     params.yAlign = m_textStyle.textYAlignment;
     params.truncate = m_textStyle.textTruncate;
     params.wrap = static_cast<bool>(m_textStyle.textWrapped);
+    params.underline = m_textStyle.textUnderline;
     params.font = m_font;
 
     BatchedText batched = ctx.textProcessor->layoutTextBatched(m_text, params);
@@ -238,10 +241,12 @@ void TextButton::reshapeGlyphs(DrawContext &ctx, float effectiveFontSize, int32_
     mapToScreen(inst);
     TextProcessor::snapQuadToPhysicalPixel(inst, ctx.logicalToPhysicalScale);
     s_pushData(ctx.geometry, m_textAlloc, inst);
+    m_underline.set(ctx.geometry, batched.underlines, inst, absoluteScale, screenOffset);
 }
 
 void TextButton::releaseText(DrawContext &ctx)
 {
+    m_underline.clear();
     if (m_glyphSlice.isValid()) {
         ctx.geometry->glyphBuffer().destroySlice(m_glyphSlice);
         m_glyphSlice = GlyphSliceHandle{};

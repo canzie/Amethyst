@@ -132,6 +132,7 @@ void TextLabel::updateTextGeometry(DrawContext &ctx)
     // so the registry's sort order is untouched.
     if (isRenderCulled()) {
         releaseGlyphSlice(ctx);
+        m_underline.clear();
         if (m_textAlloc != nullptr) {
             if (InstanceData *inst = ctx.geometry->getMutable(*m_textAlloc)) {
                 inst->setVisible(false);
@@ -170,6 +171,7 @@ void TextLabel::updateTextGeometry(DrawContext &ctx)
     next.yAlign = m_textStyle.textYAlignment;
     next.truncate = m_textStyle.textTruncate;
     next.wrap = static_cast<bool>(m_textStyle.textWrapped);
+    next.underline = m_textStyle.textUnderline;
     next.logicalToPhysicalScale = ctx.logicalToPhysicalScale;
     next.renderScale = absoluteScale;
     // on the physical pixel grid, so a move by the difference of two origins keeps it there
@@ -200,6 +202,7 @@ void TextLabel::repositionGlyphs(DrawContext &ctx, vec2 delta, int32_t zIndex, b
         inst->setVisible(visible);
     }
     ctx.geometry->setZIndex(*m_textAlloc, zIndex);
+    m_underline.move(delta, clipRect, zIndex, visible);
 }
 
 void TextLabel::reshapeGlyphs(DrawContext &ctx, float effectiveFontSize, int32_t zIndex, bool visible)
@@ -221,6 +224,7 @@ void TextLabel::reshapeGlyphs(DrawContext &ctx, float effectiveFontSize, int32_t
     params.yAlign = m_textStyle.textYAlignment;
     params.truncate = m_textStyle.textTruncate;
     params.wrap = static_cast<bool>(m_textStyle.textWrapped);
+    params.underline = m_textStyle.textUnderline;
 
     // TextLabel renders the whole string as one batched instance: a single quad whose glyph
     // rects and atlas UVs live in the registry's glyph slice. It deliberately does not emit
@@ -260,6 +264,7 @@ void TextLabel::reshapeGlyphs(DrawContext &ctx, float effectiveFontSize, int32_t
     mapToScreen(inst);
     TextProcessor::snapQuadToPhysicalPixel(inst, ctx.logicalToPhysicalScale);
     s_pushData(ctx.geometry, m_textAlloc, inst);
+    m_underline.set(ctx.geometry, batched.underlines, inst, absoluteScale, screenOffset);
 }
 
 void TextLabel::releaseGlyphSlice(DrawContext &ctx)
@@ -280,6 +285,7 @@ void TextLabel::releaseGlyphSlice(DrawContext &ctx)
 
 void TextLabel::releaseText(DrawContext &ctx)
 {
+    m_underline.clear();
     if (m_glyphSlice.isValid()) {
         releaseGlyphSlice(ctx);
     }

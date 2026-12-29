@@ -190,6 +190,10 @@ FontMetrics FontLoader::getMetrics() const
     result.descender = m_impl->face->size->metrics.descender * FT_POS_TO_PIXELS;
     result.lineHeight = m_impl->face->size->metrics.height * FT_POS_TO_PIXELS;
 
+    const FT_Fixed unitsToPos = m_impl->face->size->metrics.y_scale;
+    result.underlineOffset = -FT_MulFix(m_impl->face->underline_position, unitsToPos) * FT_POS_TO_PIXELS;
+    result.underlineThickness = FT_MulFix(m_impl->face->underline_thickness, unitsToPos) * FT_POS_TO_PIXELS;
+
     return result;
 }
 

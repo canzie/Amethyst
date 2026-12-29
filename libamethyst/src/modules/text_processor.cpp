@@ -651,6 +651,12 @@ BatchedText TextProcessor::layoutTextBatched(const std::string &text, const Text
 
             float baseline = startY + lineIdx * lineHeightPx + metrics.ascender;
 
+            if (params.underline && lineWidth > 0.0f) {
+                const float thickness = std::max(std::round(metrics.underlineThickness), 1.0f);
+                const float top = std::round(baseline + metrics.underlineOffset - thickness * 0.5f);
+                out.underlines.push_back({vec2(offsetX, top) / scale, vec2(lineWidth, thickness) / scale});
+            }
+
             GlyphLine glyphLine;
             glyphLine.glyphStart = static_cast<uint32_t>(out.glyphs.size());
             glyphLine.glyphCount = 0;

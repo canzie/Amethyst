@@ -435,6 +435,15 @@ static ParsedValue s_parse_TRUNCATE(std::string_view sv, Style &)
     return s_wrap(s_parseKeyword(sv, table, "text-truncate"));
 }
 
+static ParsedValue s_parse_BOOL(std::string_view sv, Style &)
+{
+    static constexpr std::array<std::pair<std::string_view, bool>, 2> table = {{
+        {"false", false},
+        {"true", true},
+    }};
+    return s_wrap(s_parseKeyword(sv, table, "bool"));
+}
+
 static ParsedValue s_parse_FONT(std::string_view sv, Style &style)
 {
     return StyleValue(FontHandle{style.internFont(s_unquote(sv))});

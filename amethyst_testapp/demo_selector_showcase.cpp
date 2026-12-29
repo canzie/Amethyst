@@ -13,10 +13,11 @@ static constexpr float ROW_TABBAR = 190.0f;
 static constexpr float ROW_LEAK = 64.0f;
 static constexpr float ROW_MENUBAR = 60.0f;
 static constexpr float ROW_HEADER = 110.0f;
+static constexpr float ROW_UNDERLINE = 64.0f;
 static constexpr float CAPTION_WIDTH = 380.0f;
 
 static constexpr float CANVAS_HEIGHT = ROW_SIMPLE * 4.0f + ROW_PSEUDO + ROW_TABBAR * 3.0f + ROW_LEAK + ROW_MENUBAR + ROW_HEADER +
-                                       10.0f * SECTION_GAP + 20.0f;
+                                       ROW_UNDERLINE + 11.0f * SECTION_GAP + 20.0f;
 
 static void addCaption(UIScope &row, const char *text)
 {
@@ -255,6 +256,22 @@ int main()
                                           .text = {.fontSize = 13.0f, .textColor = {0.8f, 0.8f, 0.8f, 1.0f}},
                                           .label = "Body content"});
                         });
+                });
+
+                // --- 12. text-underline on a label and on a hovered button ---
+                sf.frame({.base = {.layoutOrder = order++, .size = {1.0f, 0.0f, 0.0f, ROW_UNDERLINE}}}, [](FrameScope &row) {
+                    addCaption(row, "12. `.underlined { text-underline: true }` on a wrapped label, and "
+                                    "`.underlined-on-hover:hover` on a button.");
+                    row.textLabel({.classes = {"underlined"},
+                                   .base = {.position = UDim2::fromOffset(CAPTION_WIDTH + 10.0f, 8.0f),
+                                            .size = UDim2::fromOffset(170.0f, ROW_UNDERLINE - 16.0f)},
+                                   .text = {.textWrapped = true},
+                                   .label = "every line of a wrapped text gets its own"});
+                    row.textButton({.classes = {"underlined-on-hover"},
+                                    .base = {.position = UDim2::fromOffset(CAPTION_WIDTH + 200.0f, 8.0f),
+                                             .size = UDim2::fromOffset(120.0f, ROW_UNDERLINE - 16.0f)},
+                                    .text = {.textXAlignment = TextXAlignment::CENTER, .textYAlignment = TextYAlignment::CENTER},
+                                    .label = "hover me"});
                 });
             });
 

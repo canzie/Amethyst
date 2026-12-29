@@ -10,6 +10,7 @@
 #include "components/ui_button.h"
 #include "modules/glyph_buffer.h"
 #include "modules/text_processor.h"
+#include "modules/text_underline.h"
 
 #include <string>
 
@@ -80,6 +81,7 @@ class TextButton : public UIButton {
     GeometryAllocation *m_textAlloc = nullptr;
     GlyphSliceHandle m_glyphSlice;
     TextLayoutState m_textLayout;
+    TextUnderline m_underline;
     FontId m_font;
 };
 

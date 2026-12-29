@@ -43,6 +43,7 @@ enum class StyleProperty {
     TEXT_X_ALIGNMENT,
     TEXT_Y_ALIGNMENT,
     TEXT_TRUNCATE,
+    TEXT_UNDERLINE,
     LINE_HEIGHT,
     STROKE_THICKNESS,
     STROKE_COLOR,
@@ -227,7 +228,7 @@ struct FontHandle {
 
 using StyleValue =
     std::variant<Color3, Color4, float, uvec4, vec2, UDim, BorderMode, TextXAlignment, TextYAlignment, TextTruncate, FontHandle,
-                 ImageScaleType, BackgroundRepeat, ThicknessScaling, ImageSamplingMode>;
+                 ImageScaleType, BackgroundRepeat, ThicknessScaling, ImageSamplingMode, bool>;
 
 inline constexpr size_t NUM_STYLE_PROPS = static_cast<size_t>(StyleProperty::COUNT);
 
