@@ -323,6 +323,7 @@ enum class ScrollBarVisibility {
     AUTO,   // a bar only on an axis whose content overflows
     ALWAYS, // a bar on every scroll axis, even when the content fits
     NEVER,
+    AUTO_RESERVED, // like AUTO, with the room of the bar kept free while it is hidden
 };
 
 enum class ScrollAxis {

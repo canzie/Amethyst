@@ -83,7 +83,9 @@ void Drag::syncFieldStyle()
     // the field draws the text, so the drag's resolved text style has to reach it
     TextInputStylePropertiesArgs fieldStyle;
     fieldStyle.text = m_dProps.text;
-    fieldStyle.text.textXAlignment = TextXAlignment::CENTER;
+    if (!m_dProps.text.overridden.textXAlignment) {
+        fieldStyle.text.textXAlignment = TextXAlignment::CENTER;
+    }
     fieldStyle.text.textYAlignment = TextYAlignment::CENTER;
     fieldStyle.cursorColor = m_dProps.text.textColor;
     m_field->setTextInputProperties(fieldStyle);
@@ -92,8 +94,9 @@ void Drag::syncFieldStyle()
 bool Drag::setDragProperties(const DragStylePropertiesArgs &props)
 {
     bool changed = m_dProps.apply(props);
+    // asking for the alignment it already holds still replaces the centering
+    syncFieldStyle();
     if (changed) {
-        syncFieldStyle();
         markDirty();
     }
     return changed;

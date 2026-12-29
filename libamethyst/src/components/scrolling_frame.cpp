@@ -173,11 +173,13 @@ void ScrollingFrame::arrange()
 
 vec2 ScrollingFrame::layoutChildrenBesideBars(vec2 fullViewport, bool verticalBar, bool horizontalBar)
 {
+    const ScrollAxis axis = m_sfProps.scrollAxis;
+    const bool reserved = m_sfProps.scrollBarVisibility == ScrollBarVisibility::AUTO_RESERVED;
     vec2 viewport = fullViewport;
-    if (verticalBar) {
+    if (verticalBar || (reserved && (axis == ScrollAxis::Y || axis == ScrollAxis::XY))) {
         viewport.x -= m_sfProps.scrollBarThickness;
     }
-    if (horizontalBar) {
+    if (horizontalBar || (reserved && (axis == ScrollAxis::X || axis == ScrollAxis::XY))) {
         viewport.y -= m_sfProps.scrollBarThickness;
     }
     absoluteContentSize = viewport;

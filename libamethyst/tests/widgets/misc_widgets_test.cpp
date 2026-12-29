@@ -1,5 +1,7 @@
 #include "common/ui_test_helpers.h"
 
+#include "components/number_input.h"
+#include "components/drag.h"
 #include "components/collapsible_header.h"
 #include "components/extensions/ui_tooltip.h"
 #include "components/frame.h"
@@ -94,4 +96,38 @@ TEST(ScrollBars, AlwaysShowsABarWithNothingToScroll)
     sf->setScrollingFrameProperties({.scrollBarVisibility = ScrollBarVisibility::AUTO});
     win.layout();
     EXPECT_FLOAT_EQ(sf->absoluteContentSize.x, 200.0f);
+}
+
+TEST(ScrollingFrameTest, ReservedBarNeverChangesTheContentWidth)
+{
+    TestWindow win(400.0f, 400.0f);
+    auto *sf = win->add<ScrollingFrame>();
+    place(sf, 0, 0, 200, 100);
+    sf->setScrollingFrameProperties({
+        .scrollAxis = ScrollAxis::Y,
+        .scrollBarVisibility = ScrollBarVisibility::AUTO_RESERVED,
+        .automaticCanvasSize = AutomaticSize::Y,
+    });
+    auto *content = sf->add<Frame>();
+    content->setBaseProperties({.size = UDim2(1.0f, 0.0f, 0.0f, 50.0f)});
+    win.layout();
+    const float fittingWidth = content->absoluteSize.x;
+    EXPECT_LT(fittingWidth, 200.0f);
+
+    content->setBaseProperties({.size = UDim2(1.0f, 0.0f, 0.0f, 500.0f)});
+    win.layout();
+    EXPECT_FLOAT_EQ(content->absoluteSize.x, fittingWidth);
+}
+
+TEST(DragTest, TextIsCenteredUnlessAlignedInCode)
+{
+    TestWindow win(400.0f, 400.0f);
+    auto *drag = win->add<DragInt>();
+    auto *field = dynamic_cast<NumberInput *>(drag->getChildren().front().get());
+    ASSERT_NE(field, nullptr);
+    EXPECT_EQ(field->getTextInputProperties().text.textXAlignment, TextXAlignment::CENTER);
+
+    drag->setDragProperties({.text = {.textXAlignment = TextXAlignment::LEFT}});
+    drag->resolveStyle();
+    EXPECT_EQ(field->getTextInputProperties().text.textXAlignment, TextXAlignment::LEFT);
 }
