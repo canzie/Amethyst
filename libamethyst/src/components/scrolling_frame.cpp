@@ -77,6 +77,15 @@ vec2 ScrollingFrame::getScrollFraction() const
     };
 }
 
+void ScrollingFrame::setScrollOffset(vec2 offset)
+{
+    if (offset == m_scrollOffset) {
+        return;
+    }
+    m_scrollOffset = offset;
+    markDirty();
+}
+
 void ScrollingFrame::layoutChildren(vec2 &absCanvasSize, vec2 viewport)
 {
     AutomaticSize acs = m_sfProps.automaticCanvasSize;

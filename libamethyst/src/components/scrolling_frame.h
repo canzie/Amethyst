@@ -47,6 +47,12 @@ class ScrollingFrame : public UIObject {
     vec2 getScrollOffset() const { return m_scrollOffset; }
 
     /**
+     * @brief Scroll to an offset in canvas pixels.
+     * @param offset The offset, brought inside the scroll range on the next arrange()
+     */
+    void setScrollOffset(vec2 offset);
+
+    /**
      * @brief Scroll the way a mouse wheel does, along the frame's scroll axis.
      * @param notches Wheel steps, positive towards the start; each moves by scrollSpeed pixels
      * @return False if the content fits along the scroll axis, so there is nothing to scroll
